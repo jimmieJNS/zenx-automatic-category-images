@@ -1,6 +1,6 @@
 # zenX Automatic Category Images
 
-Category image audit and automatic assignment for Zen Cart 2.2.2 / 2.2.3.
+Category image audit and automatic assignment for Zen Cart 2.0.0 through 2.2.3.
 Encapsulated plugin, no core edits. Original zenX code.
 
 ## What it does
@@ -71,3 +71,7 @@ GPL-2.0. Original zenX code.
 ## v1.0.3 (2026-12-21)
 
 admin layout cleanup — sticky apply bar with unsaved-tick warning on Preview and Apply. Layout only — no settings, data or behavior changes.
+
+## v1.0.4 (2026-12-23)
+
+Zen Cart 2.0.0-2.2.3 compatibility: installer configuration key/group writes wrapped for 2.0.0 (no ScriptedInstallHelpers) and 2.0.1 (string-title addConfigurationGroup signature).

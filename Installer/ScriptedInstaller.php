@@ -11,6 +11,82 @@ use Zencart\PluginSupport\ScriptedInstaller as ScriptedInstallBase;
  */
 class ScriptedInstaller extends ScriptedInstallBase
 {
+
+    /** ScriptedInstallHelpers (addConfigurationKey/deleteConfigurationKeys/
+     *  addConfigurationGroup) arrived in Zen Cart 2.0.1, and
+     *  addConfigurationGroup took (string $title, array $properties) there
+     *  before switching to (array $properties) in 2.1. These wrappers use
+     *  the core helpers when present (either signature) and do the same
+     *  work directly on 2.0.0. */
+    private function zenxAddConfigurationKey(string $key, array $properties): void
+    {
+        if (method_exists($this, 'addConfigurationKey')) {
+            $this->addConfigurationKey($key, $properties);
+            return;
+        }
+        global $db;
+        $exists = $db->Execute("SELECT configuration_id FROM " . TABLE_CONFIGURATION
+            . " WHERE configuration_key = '" . $db->prepare_input($key) . "' LIMIT 1");
+        if (!$exists->EOF) return;
+        $data = ['configuration_key' => $key, 'date_added' => 'now()'];
+        foreach (['configuration_title', 'configuration_value', 'configuration_description',
+                  'configuration_group_id', 'sort_order', 'use_function', 'set_function',
+                  'val_function'] as $field) {
+            if (isset($properties[$field])) $data[$field] = $properties[$field];
+        }
+        zen_db_perform(TABLE_CONFIGURATION, $data);
+    }
+
+    private function zenxDeleteConfigurationKeys(array $keys): void
+    {
+        if (method_exists($this, 'deleteConfigurationKeys')) {
+            $this->deleteConfigurationKeys($keys);
+            return;
+        }
+        if (empty($keys)) return;
+        global $db;
+        $list = implode("','", array_map(static fn ($v) => $db->prepare_input((string)$v), $keys));
+        $db->Execute("DELETE FROM " . TABLE_CONFIGURATION
+            . " WHERE configuration_key IN ('" . $list . "')");
+    }
+
+    private function zenxAddConfigurationGroup(array $properties): int
+    {
+        global $db;
+        $title = (string)($properties['configuration_group_title'] ?? '');
+        if ($title !== '') {
+            $exists = $db->Execute("SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP
+                . " WHERE configuration_group_title = '" . $db->prepare_input($title) . "' LIMIT 1");
+            if (!$exists->EOF) return (int)$exists->fields['configuration_group_id'];
+        }
+        if (empty($properties['sort_order'])) {
+            // Zen Cart 2.0.1's helper fatals fixing up an empty sort_order
+            // (double WHERE in its UPDATE); supply one so it never tries.
+            $max = $db->Execute("SELECT COALESCE(MAX(configuration_group_id), 0) + 1 AS nxt FROM " . TABLE_CONFIGURATION_GROUP);
+            $properties['sort_order'] = (int)$max->fields['nxt'];
+        }
+        if (method_exists($this, 'addConfigurationGroup')) {
+            $method = new ReflectionMethod($this, 'addConfigurationGroup');
+            $params = $method->getParameters();
+            $firstType = !empty($params) ? $params[0]->getType() : null;
+            if (count($params) >= 2 || ($firstType instanceof ReflectionNamedType && $firstType->getName() === 'string')) {
+                // Zen Cart 2.0.1 signature: (string $group_title, array $properties)
+                return (int)$this->addConfigurationGroup($title, $properties);
+            }
+            return (int)$this->addConfigurationGroup($properties);
+        }
+        $data = [];
+        foreach (['configuration_group_title', 'configuration_group_description', 'sort_order', 'visible'] as $field) {
+            if (isset($properties[$field])) $data[$field] = $properties[$field];
+        }
+        zen_db_perform(TABLE_CONFIGURATION_GROUP, $data);
+        $groupId = (int)$db->insert_ID();
+        if (empty($properties['sort_order']) && $groupId > 0) {
+            $db->Execute("UPDATE " . TABLE_CONFIGURATION_GROUP . " SET sort_order = " . $groupId
+                . " WHERE configuration_group_id = " . $groupId);
+        }
+        return $groupId;
+    }
     private function createTables(): void
     {
         global $db;
@@ -37,7 +113,7 @@ class ScriptedInstaller extends ScriptedInstallBase
 
     private function installSettings(): void
     {
-        $groupId = $this->addConfigurationGroup([
+        $groupId = $this->zenxAddConfigurationGroup([
             'configuration_group_title' => 'zenX Automatic Category Images',
             'configuration_group_description' => 'Category image audit, automatic assignment, manual pick and undo',
             'visible' => 1,
@@ -66,7 +142,7 @@ class ScriptedInstaller extends ScriptedInstallBase
             if ($setFunction !== null) {
                 $properties['set_function'] = $setFunction;
             }
-            $this->addConfigurationKey($key, $properties);
+            $this->zenxAddConfigurationKey($key, $properties);
         }
     }
 

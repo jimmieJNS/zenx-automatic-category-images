@@ -22,7 +22,7 @@
  */
 class ZenxAutomaticCategoryImagesManager
 {
-    public const VERSION = 'v1.0.3';
+    public const VERSION = 'v1.0.4';
     public const MODES = ['fill_missing', 'fix_broken', 'overwrite'];
 
     /** @var array<int,array>|null categories keyed by id, loaded once per request */
