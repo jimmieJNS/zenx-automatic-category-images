@@ -75,3 +75,8 @@ admin layout cleanup — sticky apply bar with unsaved-tick warning on Preview a
 ## v1.0.4 (2026-12-23)
 
 Zen Cart 2.0.0-2.2.3 compatibility: installer configuration key/group writes wrapped for 2.0.0 (no ScriptedInstallHelpers) and 2.0.1 (string-title addConfigurationGroup signature).
+
+
+## v1.0.5 (2026-12-30)
+
+- Direct-access guards: opening a plugin PHP file by its web address now shows "Illegal Access" instead of a server error.

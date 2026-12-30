@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && !is_file('includes/application_top.php')) { die('Illegal Access'); }
 /**
  * zenX Automatic Category Images — admin (v1.0.2).
  * Audit (missing / broken / shared), preview-first bulk assignment with

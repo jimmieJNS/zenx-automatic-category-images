@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /**
  * zenX Automatic Category Images — core manager (v1.0.2).
  *
@@ -22,7 +23,7 @@
  */
 class ZenxAutomaticCategoryImagesManager
 {
-    public const VERSION = 'v1.0.4';
+    public const VERSION = 'v1.0.5';
     public const MODES = ['fill_missing', 'fix_broken', 'overwrite'];
 
     /** @var array<int,array>|null categories keyed by id, loaded once per request */
